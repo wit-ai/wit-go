@@ -39,13 +39,22 @@ func (c *Client) Dictation(req DictationRequest) (*DictationResponse, error) {
 
 	defer resp.Close()
 
+	return decodeDictation(resp)
+}
+
+// decodeDictation reads the stream of JSON objects sent by /dictation and
+// returns the last one. Reaching the end of the stream is not an error; a
+// malformed or truncated object is.
+func decodeDictation(r io.Reader) (*DictationResponse, error) {
 	var msgResp *DictationResponse
-	decoder := json.NewDecoder(resp)
+	decoder := json.NewDecoder(r)
 	for {
 		err := decoder.Decode(&msgResp)
+		if err == io.EOF {
+			return msgResp, nil
+		}
 		if err != nil {
-			break
+			return msgResp, err
 		}
 	}
-	return msgResp, err
 }
